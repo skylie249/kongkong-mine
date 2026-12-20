@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>콩콩펫 보석 광산</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a1d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="보석 광산">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="https://games.nexalab.app/playtime.js" charset="utf-8" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 반짝반짝 보석 광산, 12살 눈높이, 짧고 신나는 말
+IDEA: 손가락으로 쓱쓱 문지르면 도트 블록이 깨지고 보석이 튀어나와요. 펫들은 혼자서도 캐요
+COLOUR and TYPE: 깊은 동굴 보라 #2a1d2e 배경, 금빛 #ffd34d 포인트, 크림 카드 #fff4dc / Jua
+LAYOUT: 세로 화면은 위 동전·층, 가운데 광산, 아래 탭 패널 / 가로 화면은 왼쪽 광산, 오른쪽 패널
+*/
+:root{--bg:#2a1d2e;--ink:#3b2414;--soft:#7a5a40;--card:#fff4dc;--gold:#ffd34d;--goldd:#c9951a;--line:#5a3d2b;--mint:#7fd6b0;--sky:#8fc9ff;--pk:#ff8fb8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.3 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;border:0}
+button:focus-visible{outline:3px solid #3b7bd9;outline-offset:2px}
+.px{border:3px solid var(--line);box-shadow:inset -3px -3px 0 rgba(0,0,0,.14),inset 3px 3px 0 rgba(255,255,255,.55);border-radius:6px}
+#app{position:fixed;inset:0;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));display:grid;gap:6px}
+#app.port{grid-template-columns:1fr;grid-template-rows:auto 1fr var(--ph);grid-template-areas:"hud" "game" "panel"}
+#app.land{grid-template-columns:1fr var(--pw);grid-template-rows:auto 1fr;grid-template-areas:"game hud" "game panel"}
+#hud{grid-area:hud;display:flex;gap:5px;align-items:stretch}
+.chip{background:var(--card);padding:2px 8px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.chip img{width:22px;height:22px;image-rendering:pixelated;flex:none}
+#cCoin{flex:1.7;font-size:21px}#cCoin b{font-weight:normal;transition:transform .12s;display:inline-block}#cCoin b.pop{transform:scale(1.2);color:#c9701a}
+#cDepth{flex:1;font-size:17px;justify-content:center}
+#cStar{flex:.8;font-size:17px;justify-content:center}
+.ib{background:var(--card);width:42px;flex:none;font-size:20px;padding:0}
+#game{grid-area:game;position:relative;overflow:hidden;border-radius:8px;background:#140c16}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+#mineName{position:absolute;left:8px;top:6px;color:#fff;font-size:15px;text-shadow:0 2px 0 #000;pointer-events:none;opacity:.9}
+#rate{position:absolute;right:8px;top:6px;color:#ffe9a8;font-size:14px;text-shadow:0 2px 0 #000;pointer-events:none}
+#combo{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#fff;font-size:20px;text-shadow:0 2px 0 #b2442a,0 -1px 0 #b2442a,2px 0 0 #b2442a,-2px 0 0 #b2442a;pointer-events:none;opacity:0;transition:opacity .2s}
+#combo.on{opacity:1}
+#hint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);color:#fff;padding:10px 16px;border-radius:10px;font-size:18px;pointer-events:none;text-align:center;transition:opacity .5s}
+#panel{grid-area:panel;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;gap:3px;padding:4px;background:#f2dfb8}
+#tabs button{flex:1;padding:5px 2px;border-radius:6px;background:#fff9ea;font-size:15px;line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+#tabs button span{font-size:19px}
+#tabs button.on{background:var(--gold);box-shadow:inset 0 -3px 0 var(--goldd)}
+#tabs button .dot{position:absolute;right:3px;top:2px;width:10px;height:10px;border-radius:50%;background:#ff4f6a;display:none}
+#tabs button.new .dot{display:block}
+#pbody{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.bar{display:flex;gap:4px;align-items:center;font-size:15px;color:var(--soft)}
+.bar button{padding:3px 10px;border-radius:6px;background:#f2dfb8}
+.bar button.on{background:var(--gold)}
+.row{display:flex;align-items:center;gap:8px;background:#fffaf0;border:2px solid #e8cfa0;border-radius:8px;padding:5px 6px}
+.row .ic{width:44px;height:44px;flex:none;image-rendering:pixelated;background:#3a2a3a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.row .ic img{width:40px;height:40px;image-rendering:pixelated}
+.row .tx{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.row .tx b{font-weight:normal;font-size:17px}
+.row .tx small{font-size:13px;color:var(--soft)}
+.buy{min-width:86px;padding:6px 6px;border-radius:8px;background:var(--gold);box-shadow:inset 0 -3px 0 var(--goldd);font-size:15px;line-height:1.1;display:flex;flex-direction:column;align-items:center}
+.buy small{font-size:12px;color:#7a4a10}
+.buy:disabled{background:#e6dccb;box-shadow:inset 0 -3px 0 #c9bfae;color:#a09080;cursor:default}
+.buy:disabled small{color:#a09080}
+.buy.mint{background:var(--mint);box-shadow:inset 0 -3px 0 #4aa883}
+.buy.sky{background:var(--sky);box-shadow:inset 0 -3px 0 #5a93cf}
+.buy.pink{background:var(--pk);box-shadow:inset 0 -3px 0 #d0608a}
+.row.lock{opacity:.6}
+.big{background:#3a2a3a;color:#fff;border-radius:8px;padding:8px 10px;text-align:center;line-height:1.4}
+.big b{color:var(--gold);font-weight:normal}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px}
+.dex div{background:#3a2a3a;border-radius:8px;color:#fff;text-align:center;padding:4px 2px;font-size:13px;line-height:1.2}
+.dex img{width:36px;height:36px;image-rendering:pixelated;display:block;margin:0 auto 2px}
+.dex .no img{filter:brightness(0) opacity(.5)}
+.dex .st{color:var(--gold)}
+.pass{display:flex;flex-direction:column;gap:4px}
+.prog{height:12px;background:#e6dccb;border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#8fc9ff,#ffd34d)}
+#modal{position:fixed;inset:0;background:rgba(10,5,15,.6);display:none;align-items:center;justify-content:center;z-index:50}
+#modal.on{display:flex}
+#mcard{background:var(--card);width:min(92vw,380px);max-height:90vh;overflow:auto;padding:16px;text-align:center}
+#mcard h2{margin:0 0 8px;font-weight:normal;font-size:24px}
+#mcard p{margin:6px 0}
+#mcard img.hero{width:96px;height:96px;image-rendering:pixelated}
+#mcard .btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#mcard .btns button{padding:9px 18px;border-radius:8px;background:var(--gold);box-shadow:inset 0 -3px 0 var(--goldd);font-size:18px}
+#mcard .btns button.sub{background:#e6dccb;box-shadow:inset 0 -3px 0 #c9bfae}
+#toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-30px);background:#3a2a3a;color:#fff;border:3px solid var(--gold);border-radius:8px;padding:6px 14px;font-size:17px;opacity:0;transition:.3s;pointer-events:none;z-index:40;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app" class="port">
+ <div id="hud">
+  <div class="chip px" id="cCoin"><img id="iCoin" alt=""><b id="vCoin">0</b></div>
+  <div class="chip px" id="cDepth">⛏️ <span id="vDepth">B1</span></div>
+  <div class="chip px" id="cStar" title="별가루">✨<span id="vStar">0</span></div>
+  <button class="ib px" id="bSnd" aria-label="소리">🔊</button>
+  <button class="ib px" id="bSet" aria-label="설정">⚙️</button>
+ </div>
+ <div id="game">
+  <canvas id="cv"></canvas>
+  <div id="mineName"></div>
+  <div id="rate"></div>
+  <div id="combo"></div>
+  <div id="hint">손가락으로 블록을 쓱쓱 문질러 봐요!</div>
+ </div>
+ <div id="panel" class="px">
+  <div id="tabs"></div>
+  <div id="pbody"></div>
+ </div>
+</div>
+<div id="modal"><div id="mcard" class="px"></div></div>
+<div id="toast"></div>
+<script>
+/*@@GAME@@*/
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
