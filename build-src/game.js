@@ -168,11 +168,17 @@ const cv=$('cv'),cx=cv.getContext('2d');
 const buf=mkC(WW,WH),bx=buf.getContext('2d');
 let SC=1,BW=WW,BH=WH,OX=0,OY=0,DPR=1;
 function layout(){
+ // 세로 전용: 넓은 화면(PC·가로 태블릿)은 가운데에 세로 기둥으로, 가로로 눕힌 휴대폰은 돌려 달라고 안내
  const W=innerWidth,H=innerHeight,app=$('app');
- const land=W>H*1.05;
- app.className=land?'land':'port';
- if(land)app.style.setProperty('--pw',Math.round(Math.max(300,Math.min(430,W*.4)))+'px');
- else app.style.setProperty('--ph',Math.round(Math.max(230,Math.min(400,H*.38)))+'px');
+ const cw=W>H*0.72?Math.round(Math.min(W,H*0.62)):W;
+ app.style.setProperty('--cw',cw+'px');
+ const phoneSide=W>H&&H<520&&matchMedia('(pointer:coarse)').matches;
+ $('rot').classList.toggle('on',phoneSide);
+ const pad=12,hudH=44,gap=12;
+ const gameIdeal=(cw-pad)*WH/WW;
+ let ph=H-pad-hudH-gap-gameIdeal;
+ ph=Math.max(230,H*0.34,Math.min(ph,H*0.5));
+ app.style.setProperty('--ph',Math.round(ph)+'px');
  requestAnimationFrame(sizeCanvas);
 }
 function sizeCanvas(){
